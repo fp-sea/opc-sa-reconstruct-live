@@ -1,0 +1,2769 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OPC SA Reconstruction &mdash; 2026-12-19 00:00 UTC</title>
+<style>
+  :root {
+    --bg: #12161c;
+    --panel-bg: #1a1f28;
+    --border: #2a323f;
+    --text: #d7dce2;
+    --text-muted: #8a94a3;
+    --accent-amber: #d99b3f;
+    --accent-amber-bg: #3a2f1a;
+    --hatch-color: #4a4238;
+    --link: #6fb3ff;
+    --leads: 0, 24, 48, 72, 96;
+    --row-header-width: 168px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 0 1.5rem 3rem;
+    background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+    font-size: 15px; line-height: 1.4;
+  }
+  h1, h2, h3 { font-weight: 600; }
+  a { color: var(--link); }
+
+  /* --- Masthead --- */
+  .masthead { padding: 1.25rem 0 1rem; border-bottom: 1px solid var(--border); }
+  .masthead h1 { margin: 0 0 0.4rem; font-size: 1.5rem; }
+  .disclaimer { color: var(--text-muted); font-size: 0.85rem; margin: 0.25rem 0 0.9rem; }
+  .update-schedule { color: var(--text-muted); font-size: 0.8rem; margin: 0 0 0.9rem; }
+  .top-links { color: var(--text-muted); font-size: 0.85rem; margin: 0 0 0.4rem; }
+  .time-table { border-collapse: collapse; font-size: 0.82rem; color: var(--text-muted); }
+  .time-table th, .time-table td { padding: 0.15rem 1rem 0.15rem 0; text-align: left; font-weight: 400; }
+  .time-table th { color: var(--text); font-weight: 600; }
+  .time-table td:first-child, .time-table th:first-child { padding-left: 0; font-weight: 600; color: var(--text); }
+
+  /* --- Toggle (pure CSS, checkbox hack) --- */
+  #ecmwfToggle { position: absolute; opacity: 0; pointer-events: none; }
+  .toggle-row { display: flex; align-items: center; gap: 0.6rem; margin-top: 0.9rem; }
+  .toggle-label { display: inline-block; width: 40px; height: 22px; border-radius: 11px; background: #3a4250; position: relative; cursor: pointer; flex-shrink: 0; }
+  .toggle-label span { position: absolute; top: 2px; left: 2px; width: 18px; height: 18px; border-radius: 50%; background: #cfd6de; transition: transform 0.15s ease; }
+  /* .toggle-label is nested inside .toggle-row (inside header/details), not
+     a direct sibling of #ecmwfToggle -- the same general-sibling +
+     descendant pattern used for .ecmwf-row below is needed here too, not
+     the adjacent-sibling (+) combinator (which never matches at any
+     nesting depth). */
+  #ecmwfToggle:checked ~ * .toggle-label { background: var(--accent-amber); }
+  #ecmwfToggle:checked ~ * .toggle-label span { transform: translateX(18px); }
+  .toggle-text { font-size: 0.85rem; color: var(--text-muted); }
+  
+  .gallery-row.ecmwf-row { display: none; }
+  .ecmwf-note { display: inline; }
+  #ecmwfToggle:checked ~ * .gallery-row.ecmwf-row { display: flex; }
+  #ecmwfToggle:checked ~ * .ecmwf-note { display: none; }
+
+  /* --- Column header --- */
+  
+  
+  .column-header { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0.5rem; margin: 0.5rem 0 0.25rem calc(var(--row-header-width) + 0.75rem + 0.9rem); font-size: 0.8rem; color: var(--text-muted); text-align: center; }
+
+  /* --- Rows / cells --- */
+  .product-block { border: 1px solid var(--border); border-radius: 6px; margin: 1rem 0; padding: 0.75rem 0.9rem; background: var(--panel-bg); }
+  
+  .gallery-row { display: flex; align-items: flex-start; gap: 0.75rem; position: relative; }
+  .gallery-row + .gallery-row { margin-top: 0.35rem; padding-top: 0.35rem; border-top: 1px dashed var(--border); }
+
+  
+  .row-pair { display: flex; gap: 0.75rem; }
+  .row-pair > .gallery-row { flex: 1 1 50%; min-width: 0; }
+  .row-pair > .gallery-row + .gallery-row { margin-top: 0; padding-top: 0; border-top: none; }
+
+  
+  .row-triple {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    grid-template-areas: "h1 h2 h3" "i1 i2 i3";
+    gap: 0.35rem 0.75rem;
+  }
+  .row-triple > .gallery-row { display: contents; }
+  .row-triple > .gallery-row:nth-of-type(1) > .row-header { grid-area: h1; }
+  .row-triple > .gallery-row:nth-of-type(1) > .satellite-cells { grid-area: i1; }
+  .row-triple > .gallery-row:nth-of-type(2) > .row-header { grid-area: h2; }
+  .row-triple > .gallery-row:nth-of-type(2) > .satellite-cells { grid-area: i2; }
+  .row-triple > .gallery-row:nth-of-type(3) > .row-header { grid-area: h3; }
+  .row-triple > .gallery-row:nth-of-type(3) > .satellite-cells { grid-area: i3; }
+
+  
+  @media (max-width: 720px) {
+    .row-pair { flex-direction: column; }
+    .row-pair > .gallery-row { flex: 1 1 auto; }
+    .row-triple {
+      grid-template-columns: 1fr;
+      grid-template-areas: "h1" "i1" "h2" "i2" "h3" "i3";
+    }
+  }
+  .row-toggle { position: absolute; opacity: 0; pointer-events: none; }
+  .row-toggle:not(:checked) ~ .row-cells,
+  .row-toggle:not(:checked) ~ .satellite-cells { display: none; }
+  
+  .row-toggle:not(:checked) ~ * .row-caption,
+  .row-toggle:not(:checked) ~ * .row-subtitle-links { display: none; }
+  .row-header { flex: 0 0 var(--row-header-width); min-width: 0; }
+  .row-header h3 { margin: 0 0 0.1rem; font-size: 0.85rem; line-height: 1.2; }
+  .row-header h3 a { color: inherit; text-decoration: none; border-bottom: 1px dotted var(--text-muted); }
+  .row-header h3 a:hover { color: var(--link); border-bottom-color: var(--link); }
+  .row-caption { margin: 0 0 0.2rem; font-size: 0.72rem; line-height: 1.25; color: var(--text-muted); }
+  .row-subtitle-links { margin: 0 0 0.2rem; font-size: 0.7rem; }
+  .row-subtitle-links a { color: var(--link); }
+  .row-hide-toggle { cursor: pointer; font-size: 0.66rem; color: var(--text-muted); user-select: none; }
+  .row-hide-toggle::before { content: "hide"; }
+  .row-toggle:not(:checked) ~ * .row-hide-toggle::before { content: "show"; }
+  .row-cells { flex: 1 1 auto; min-width: 0; display: grid; grid-template-columns: repeat(5, 1fr); gap: 0.5rem; }
+  .row-cells.leads-1 { grid-template-columns: 1fr; }
+
+  .cell-link { display: block; position: relative; cursor: pointer; }
+  .cell-img { width: 100%; display: block; border-radius: 3px; border: 1px solid var(--border); transition: opacity 0.1s ease, border-color 0.1s ease; }
+  .cell-link:hover .cell-img { opacity: 0.85; border-color: var(--link); }
+  .cell-video { width: 100%; display: block; border-radius: 3px; border: 1px solid var(--border); background: #000; }
+  .cell-badge { display: inline-block; margin-top: 0.25rem; font-size: 0.72rem; color: var(--accent-amber); background: var(--accent-amber-bg); padding: 0.1rem 0.4rem; border-radius: 3px; }
+
+  
+  .cell-gap {
+    display: flex; align-items: center; justify-content: center; text-align: center;
+    width: 100%; aspect-ratio: 1.57; min-height: 28px; padding: 0.15rem;
+    border-radius: 3px; border: 1px solid var(--border); color: var(--text-muted);
+    font-size: clamp(0.58rem, 2.6vw, 0.78rem); line-height: 1.15; overflow: hidden;
+  }
+  
+  .cell-gap span { min-width: 0; overflow-wrap: anywhere; }
+  .cell-gap-suspended { background: repeating-linear-gradient(45deg, var(--panel-bg), var(--panel-bg) 8px, var(--hatch-color) 8px, var(--hatch-color) 9px); }
+  .cell-gap-neutral { background: var(--panel-bg); }
+
+  /* --- Satellite (full width, outside the 5-col grid) --- */
+  .satellite-cells { flex: 1 1 auto; min-width: 0; }
+  .satellite-cells img { width: 100%; border-radius: 3px; border: 1px solid var(--border); }
+
+  /* --- Diagnostics tier (always visible, no collapse) --- */
+  .diagnostics-tier { margin: 1.5rem 0; }
+  .diagnostics-intro { color: var(--text-muted); font-size: 0.85rem; margin: 0 0 0.75rem; }
+
+  /* --- Discussion --- */
+  .discussion { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin: 1.5rem 0; }
+  .discussion-box { border: 1px solid var(--border); border-radius: 6px; padding: 0.75rem 0.9rem; background: var(--panel-bg); }
+  .discussion-box h3 { margin: 0 0 0.25rem; font-size: 0.95rem; }
+  .discussion-box h3 a { color: inherit; text-decoration: none; border-bottom: 1px dotted var(--text-muted); }
+  .discussion-box h3 a:hover { color: var(--link); border-bottom-color: var(--link); }
+  .discussion-box .box-caption { color: var(--text-muted); font-size: 0.8rem; margin: 0 0 0.5rem; }
+  .hsf-text { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.78rem; white-space: pre-wrap; max-height: 140px; overflow-y: auto; margin: 0; }
+  .generated-text { font-size: 0.85rem; color: var(--text-muted); max-height: 140px; overflow-y: auto; }
+
+  /* --- Learn more --- */
+  .learn-more { margin: 1.5rem 0 0; padding-top: 0.75rem; border-top: 1px solid var(--border); font-size: 0.85rem; color: var(--text-muted); }
+
+  h2.tier-title { font-size: 1.1rem; margin: 1.5rem 0 0.25rem; }
+</style>
+</head>
+<body>
+<input type="checkbox" id="ecmwfToggle">
+
+<header class="masthead">
+  <h1>OPC North Pacific Surface Analysis &mdash; Reconstruction</h1>
+  <p class="disclaimer">RECONSTRUCTION &mdash; not an official OPC product. Derived from GFS/ECMWF via automated feature detection; carries irreducible uncertainty, especially at longer leads.</p>
+  <p class="update-schedule">Automatically rebuilt twice daily at 10:07 PST (18:07 UTC / 08:07 HST) and 22:07 PST (06:07 UTC next day / 20:07 HST) &mdash; see "Generated" below for exactly when this build actually ran.</p>
+  <p class="top-links">Freely pick any two products/runs/leads to compare side by side or overlaid: <a href="compare.html">OPC Compare</a>.</p>
+  <p class="top-links">Fly through the North Pacific atmosphere in 3D, the past 24h and a 7-day forecast: <a href="https://fp-sea.github.io/north-pacific-3d-live/" target="_blank" rel="noopener">North Pacific 3D</a>.</p>
+  <p class="top-links">See how recent forecast runs compared to what actually happened: <a href="consistency.html">OPC North Pacific &mdash; Run Consistency</a>.</p>
+  <p class="top-links">Compare experimental front-detection tuning choices side by side: <a href="sensitivity.html">OPC Sensitivity Analysis</a>.</p>
+  <p class="top-links">A related project: <a href="https://fp-sea.github.io/alenuihaha_wx/" target="_blank" rel="noopener">Alenuihaha Marine Weather Briefing</a>.</p>
+  <table class="time-table">
+    <tr><th></th><th>UTC</th><th>HST</th><th>Pacific</th></tr>
+    <tr><td>Valid (T=0)</td><td>2026-12-19 00:00 UTC</td><td>2026-12-18 14:00 HST</td><td>2026-12-18 16:00 PST</td></tr>
+    <tr><td>Generated</td><td>2026-12-19 18:10 UTC</td><td>2026-12-19 08:10 HST</td><td>2026-12-19 10:10 PST</td></tr>
+  </table>
+  <div class="toggle-row">
+    <label for="ecmwfToggle" class="toggle-label"><span></span></label>
+    <span class="toggle-text">Show ECMWF &amp; model differences</span>
+  </div>
+</header>
+
+<main>
+
+<h2 class="tier-title">Satellite &middot; Surface Analysis &middot; 500mb &middot; Wind/Wave &middot; Diagnostics</h2>
+
+
+
+
+  
+    
+    
+    <div class="product-block" id="block-satellite">
+    
+    
+  
+  
+  
+  
+  <div class="row-triple">
+    
+    <div class="gallery-row">
+      
+      <input type="checkbox" class="row-toggle" id="toggle-satellite_sfc" checked>
+      
+<div class="row-header">
+  
+  <h3>Satellite-Overlaid Surface Analysis</h3>
+  
+  <p class="row-caption">Satellite fused with SA — 0h only, no ladder.</p>
+  
+  <p class="row-subtitle-links">
+    <a href="https://ocean.weather.gov/Loops/index.php?category=pacific&amp;product=epacIRsfc&amp;days=2&amp;loop=0" target="_blank" rel="noopener">East Pacific</a> &middot; <a href="https://ocean.weather.gov/Loops/index.php?category=pacific&amp;product=wpacIRsfc&amp;days=2&amp;loop=0" target="_blank" rel="noopener">West Pacific</a>
+  </p>
+  
+  <label for="toggle-satellite_sfc" class="row-hide-toggle"></label>
+</div>
+      <div class="satellite-cells">
+        
+          
+          
+
+
+<div class="cell-gap cell-gap-neutral"><span>no data this cycle</span></div>
+
+
+        
+      </div>
+    </div>
+    
+    <div class="gallery-row">
+      
+      <input type="checkbox" class="row-toggle" id="toggle-satellite_loop" checked>
+      
+<div class="row-header">
+  
+  <h3>Satellite IR Loop (24h)</h3>
+  
+  <p class="row-caption">GOES-18 + Himawari-9 IR, cold=bright, 24h lookback from T=0.</p>
+  
+  <label for="toggle-satellite_loop" class="row-hide-toggle"></label>
+</div>
+      <div class="satellite-cells">
+        
+          
+          
+
+
+
+<video class="cell-video" src="satloop_2026121900_satellite_loop_f000.mp4" controls muted loop playsinline preload="metadata"></video>
+
+
+
+        
+      </div>
+    </div>
+    
+    <div class="gallery-row">
+      
+      <input type="checkbox" class="row-toggle" id="toggle-ascat_winds" checked>
+      
+<div class="row-header">
+  
+  <h3>ASCAT Scatterometer Winds</h3>
+  
+  <p class="row-caption">Real MetOp-B/C 24h scatterometer winds lookback from T=0, colored by observation age.</p>
+  
+  <label for="toggle-ascat_winds" class="row-hide-toggle"></label>
+</div>
+      <div class="satellite-cells">
+        
+          
+          
+
+
+<a class="cell-link" href="ascat_2026121900_ascat_f000.png" target="_blank" rel="noopener">
+  <img class="cell-img" src="ascat_2026121900_ascat_f000.png" alt="ASCAT Scatterometer Winds +0h" loading="lazy">
+</a>
+
+
+
+        
+      </div>
+    </div>
+    
+  </div>
+  
+
+  
+    </div>
+    
+    <div class="column-header"><div>+0h</div><div>+24h</div><div>+48h</div><div>+72h</div><div>+96h</div></div>
+    
+    
+    <div class="product-block" id="block-sa">
+    
+    
+  
+  
+  <div class="gallery-row">
+    <input type="checkbox" class="row-toggle" id="toggle-sa_opc" checked>
+    
+<div class="row-header">
+  
+  <h3><a href="https://ocean.weather.gov/Loops/index.php?category=pacific&amp;product=pacsfcf00&amp;days=2&amp;loop=0" target="_blank" rel="noopener">Surface Analysis (OPC)</a></h3>
+  
+  <p class="row-caption">Official chart — ground truth.</p>
+  
+  <label for="toggle-sa_opc" class="row-hide-toggle"></label>
+</div>
+    <div class="row-cells">
+      
+        
+        
+
+
+<a class="cell-link" href="opc_truth/opc_surface_analysis_000h_valid20261219T0000Z.gif" target="_blank" rel="noopener">
+  <img class="cell-img" src="opc_truth/opc_surface_analysis_000h_valid20261219T0000Z.gif" alt="Surface Analysis (OPC) +0h" loading="lazy">
+</a>
+
+
+
+      
+        
+        
+
+
+<a class="cell-link" href="opc_truth/opc_surface_analysis_024h_valid20261220T0000Z.gif" target="_blank" rel="noopener">
+  <img class="cell-img" src="opc_truth/opc_surface_analysis_024h_valid20261220T0000Z.gif" alt="Surface Analysis (OPC) +24h" loading="lazy">
+</a>
+
+
+
+      
+        
+        
+
+
+<a class="cell-link" href="opc_truth/opc_surface_analysis_048h_valid20261221T0000Z.gif" target="_blank" rel="noopener">
+  <img class="cell-img" src="opc_truth/opc_surface_analysis_048h_valid20261221T0000Z.gif" alt="Surface Analysis (OPC) +48h" loading="lazy">
+</a>
+
+
+
+      
+        
+        
+
+
+<div class="cell-gap cell-gap-suspended"><span>suspended</span></div>
+
+
+      
+        
+        
+
+
+<div class="cell-gap cell-gap-suspended"><span>suspended</span></div>
+
+
+      
+    </div>
+  </div>
+  
+
+  
+  
+  <div class="gallery-row">
+    <input type="checkbox" class="row-toggle" id="toggle-sa_gfs" checked>
+    
+<div class="row-header">
+  
+  <h3>Surface Analysis (GFS reconstruction)</h3>
+  
+  <p class="row-caption">Reconstructed from raw GFS fields.</p>
+  
+  <label for="toggle-sa_gfs" class="row-hide-toggle"></label>
+</div>
+    <div class="row-cells">
+      
+        
+        
+
+
+<a class="cell-link" href="sa_2026121900_gfs_f000.png" target="_blank" rel="noopener">
+  <img class="cell-img" src="sa_2026121900_gfs_f000.png" alt="Surface Analysis (GFS reconstruction) +0h" loading="lazy">
+</a>
+
+
+
+      
+        
+        
+
+
+<a class="cell-link" href="sa_2026121900_gfs_f024.png" target="_blank" rel="noopener">
+  <img class="cell-img" src="sa_2026121900_gfs_f024.png" alt="Surface Analysis (GFS reconstruction) +24h" loading="lazy">
+</a>
+
+
+
+      
+        
+        
+
+
+<a class="cell-link" href="sa_2026121900_gfs_f048.png" target="_blank" rel="noopener">
+  <img class="cell-img" src="sa_2026121900_gfs_f048.png" alt="Surface Analysis (GFS reconstruction) +48h" loading="lazy">
+</a>
+
+
+
+      
+        
+        
+
+
+<a class="cell-link" href="sa_2026121900_gfs_f072.png" target="_blank" rel="noopener">
+  <img class="cell-img" src="sa_2026121900_gfs_f072.png" alt="Surface Analysis (GFS reconstruction) +72h" loading="lazy">
+</a>
+
+
+
+      
+        
+        
+
+
+<a class="cell-link" href="sa_2026121900_gfs_f096.png" target="_blank" rel="noopener">
+  <img class="cell-img" src="sa_2026121900_gfs_f096.png" alt="Surface Analysis (GFS reconstruction) +96h" loading="lazy">
+</a>
+
+
+
+      
+    </div>
+  </div>
+  
+
+  
+  
+  <div class="gallery-row ecmwf-row">
+    <input type="checkbox" class="row-toggle" id="toggle-sa_ecmwf" checked>
+    
+<div class="row-header">
+  
+  <h3>Surface Analysis (ECMWF reconstruction)</h3>
+  
+  <p class="row-caption">Same method, ECMWF fields.</p>
+  
+  <label for="toggle-sa_ecmwf" class="row-hide-toggle"></label>
+</div>
+    <div class="row-cells">
+      
+        
+        
+
+
+<a class="cell-link" href="sa_2026121900_ecmwf_f000.png" target="_blank" rel="noopener">
+  <img class="cell-img" src="sa_2026121900_ecmwf_f000.png" alt="Surface Analysis (ECMWF reconstruction) +0h" loading="lazy">
+</a>
+
+
+
+      
+        
+        
+
+
+<a class="cell-link" href="sa_2026121900_ecmwf_f024.png" target="_blank" rel="noopener">
+  <img class="cell-img" src="sa_2026121900_ecmwf_f024.png" alt="Surface Analysis (ECMWF reconstruction) +24h" loading="lazy">
+</a>
+
+
+
+      
+        
+        
+
+
+<a class="cell-link" href="sa_2026121900_ecmwf_f048.png" target="_blank" rel="noopener">
+  <img class="cell-img" src="sa_2026121900_ecmwf_f048.png" alt="Surface Analysis (ECMWF reconstruction) +48h" loading="lazy">
+</a>
+
+
+
+      
+        
+        
+
+
+<a class="cell-link" href="sa_2026121900_ecmwf_f072.png" target="_blank" rel="noopener">
+  <img class="cell-img" src="sa_2026121900_ecmwf_f072.png" alt="Surface Analysis (ECMWF reconstruction) +72h" loading="lazy">
+</a>
+
+
+
+      
+        
+        
+
+
+<a class="cell-link" href="sa_2026121900_ecmwf_f096.png" target="_blank" rel="noopener">
+  <img class="cell-img" src="sa_2026121900_ecmwf_f096.png" alt="Surface Analysis (ECMWF reconstruction) +96h" loading="lazy">
+</a>
+
+
+
+      
+    </div>
+  </div>
+  
+
+  
+  
+  <div class="gallery-row ecmwf-row">
+    <input type="checkbox" class="row-toggle" id="toggle-sa_mslp_diff" checked>
+    
+<div class="row-header">
+  
+  <h3>MSLP Difference (GFS − ECMWF)</h3>
+  
+  <p class="row-caption">Model spread — wider = lower confidence.</p>
+  
+  <label for="toggle-sa_mslp_diff" class="row-hide-toggle"></label>
+</div>
+    <div class="row-cells">
+      
+        
+        
+
+
+<a class="cell-link" href="mslpdiff_2026121900_f000.png" target="_blank" rel="noopener">
+  <img class="cell-img" src="mslpdiff_2026121900_f000.png" alt="MSLP Difference (GFS − ECMWF) +0h" loading="lazy">
+</a>
+
+
+
+      
+        
+        
+
+
+<a class="cell-link" href="mslpdiff_2026121900_f024.png" target="_blank" rel="noopener">
+  <img class="cell-img" src="mslpdiff_2026121900_f024.png" alt="MSLP Difference (GFS − ECMWF) +24h" loading="lazy">
+</a>
+
+
+
+      
+        
+        
+
+
+<a class="cell-link" href="mslpdiff_2026121900_f048.png" target="_blank" rel="noopener">
+  <img class="cell-img" src="mslpdiff_2026121900_f048.png" alt="MSLP Difference (GFS − ECMWF) +48h" loading="lazy">
+</a>
+
+
+
+      
+        
+        
+
+
+<a class="cell-link" href="mslpdiff_2026121900_f072.png" target="_blank" rel="noopener">
+  <img class="cell-img" src="mslpdiff_2026121900_f072.png" alt="MSLP Difference (GFS − ECMWF) +72h" loading="lazy">
+</a>
+
+
+
+      
+        
+        
+
+
+<a class="cell-link" href="mslpdiff_2026121900_f096.png" target="_blank" rel="noopener">
+  <img class="cell-img" src="mslpdiff_2026121900_f096.png" alt="MSLP Difference (GFS − ECMWF) +96h" loading="lazy">
+</a>
+
+
+
+      
+    </div>
+  </div>
+  
+
+  
+    </div>
+    
+    <div class="product-block" id="block-500mb">
+    
+    
+  
+  
+  <div class="gallery-row">
+    <input type="checkbox" class="row-toggle" id="toggle-mb500_opc" checked>
+    
+<div class="row-header">
+  
+  <h3><a href="https://ocean.weather.gov/Loops/index.php?category=pacific&amp;product=pac500f00&amp;days=2&amp;loop=0" target="_blank" rel="noopener">500mb Analysis (OPC)</a></h3>
+  
+  <p class="row-caption">Official chart — heights + wind barbs.</p>
+  
+  <label for="toggle-mb500_opc" class="row-hide-toggle"></label>
+</div>
+    <div class="row-cells">
+      
+        
+        
+
+
+<a class="cell-link" href="opc_truth/opc_500mb_000h_valid20261219T0000Z.gif" target="_blank" rel="noopener">
+  <img class="cell-img" src="opc_truth/opc_500mb_000h_valid20261219T0000Z.gif" alt="500mb Analysis (OPC) +0h" loading="lazy">
+</a>
+
+
+
+      
+        
+        
+
+
+<a class="cell-link" href="opc_truth/opc_500mb_024h_valid20261220T0000Z.gif" target="_blank" rel="noopener">
+  <img class="cell-img" src="opc_truth/opc_500mb_024h_valid20261220T0000Z.gif" alt="500mb Analysis (OPC) +24h" loading="lazy">
+</a>
+
+
+
+      
+        
+        
+
+
+<a class="cell-link" href="opc_truth/opc_500mb_048h_valid20261221T0000Z.gif" target="_blank" rel="noopener">
+  <img class="cell-img" src="opc_truth/opc_500mb_048h_valid20261221T0000Z.gif" alt="500mb Analysis (OPC) +48h" loading="lazy">
+</a>
+
+
+
+      
+        
+        
+
+
+<div class="cell-gap cell-gap-neutral"><span>no data this cycle</span></div>
+
+
+      
+        
+        
+
+
+<div class="cell-gap cell-gap-neutral"><span>no data this cycle</span></div>
+
+
+      
+    </div>
+  </div>
+  
+
+  
+  
+  <div class="gallery-row">
+    <input type="checkbox" class="row-toggle" id="toggle-mb500_gfs" checked>
+    
+<div class="row-header">
+  
+  <h3>500mb Analysis (GFS reconstruction)</h3>
+  
+  <p class="row-caption">Height + wind barbs, from GFS.</p>
+  
+  <label for="toggle-mb500_gfs" class="row-hide-toggle"></label>
+</div>
+    <div class="row-cells">
+      
+        
+        
+
+
+<a class="cell-link" href="500mb_2026121900_gfs_f000.png" target="_blank" rel="noopener">
+  <img class="cell-img" src="500mb_2026121900_gfs_f000.png" alt="500mb Analysis (GFS reconstruction) +0h" loading="lazy">
+</a>
+
+
+
+      
+        
+        
+
+
+<a class="cell-link" href="500mb_2026121900_gfs_f024.png" target="_blank" rel="noopener">
+  <img class="cell-img" src="500mb_2026121900_gfs_f024.png" alt="500mb Analysis (GFS reconstruction) +24h" loading="lazy">
+</a>
+
+
+
+      
+        
+        
+
+
+<a class="cell-link" href="500mb_2026121900_gfs_f048.png" target="_blank" rel="noopener">
+  <img class="cell-img" src="500mb_2026121900_gfs_f048.png" alt="500mb Analysis (GFS reconstruction) +48h" loading="lazy">
+</a>
+
+
+
+      
+        
+        
+
+
+<a class="cell-link" href="500mb_2026121900_gfs_f072.png" target="_blank" rel="noopener">
+  <img class="cell-img" src="500mb_2026121900_gfs_f072.png" alt="500mb Analysis (GFS reconstruction) +72h" loading="lazy">
+</a>
+
+
+
+      
+        
+        
+
+
+<a class="cell-link" href="500mb_2026121900_gfs_f096.png" target="_blank" rel="noopener">
+  <img class="cell-img" src="500mb_2026121900_gfs_f096.png" alt="500mb Analysis (GFS reconstruction) +96h" loading="lazy">
+</a>
+
+
+
+      
+    </div>
+  </div>
+  
+
+  
+  
+  <div class="gallery-row ecmwf-row">
+    <input type="checkbox" class="row-toggle" id="toggle-mb500_ecmwf" checked>
+    
+<div class="row-header">
+  
+  <h3>500mb Analysis (ECMWF reconstruction)</h3>
+  
+  <p class="row-caption">Same reconstruction, from ECMWF.</p>
+  
+  <label for="toggle-mb500_ecmwf" class="row-hide-toggle"></label>
+</div>
+    <div class="row-cells">
+      
+        
+        
+
+
+<a class="cell-link" href="500mb_2026121900_ecmwf_f000.png" target="_blank" rel="noopener">
+  <img class="cell-img" src="500mb_2026121900_ecmwf_f000.png" alt="500mb Analysis (ECMWF reconstruction) +0h" loading="lazy">
+</a>
+
+
+
+      
+        
+        
+
+
+<a class="cell-link" href="500mb_2026121900_ecmwf_f024.png" target="_blank" rel="noopener">
+  <img class="cell-img" src="500mb_2026121900_ecmwf_f024.png" alt="500mb Analysis (ECMWF reconstruction) +24h" loading="lazy">
+</a>
+
+
+
+      
+        
+        
+
+
+<a class="cell-link" href="500mb_2026121900_ecmwf_f048.png" target="_blank" rel="noopener">
+  <img class="cell-img" src="500mb_2026121900_ecmwf_f048.png" alt="500mb Analysis (ECMWF reconstruction) +48h" loading="lazy">
+</a>
+
+
+
+      
+        
+        
+
+
+<a class="cell-link" href="500mb_2026121900_ecmwf_f072.png" target="_blank" rel="noopener">
+  <img class="cell-img" src="500mb_2026121900_ecmwf_f072.png" alt="500mb Analysis (ECMWF reconstruction) +72h" loading="lazy">
+</a>
+
+
+
+      
+        
+        
+
+
+<a class="cell-link" href="500mb_2026121900_ecmwf_f096.png" target="_blank" rel="noopener">
+  <img class="cell-img" src="500mb_2026121900_ecmwf_f096.png" alt="500mb Analysis (ECMWF reconstruction) +96h" loading="lazy">
+</a>
+
+
+
+      
+    </div>
+  </div>
+  
+
+  
+  
+  <div class="gallery-row ecmwf-row">
+    <input type="checkbox" class="row-toggle" id="toggle-mb500_diff" checked>
+    
+<div class="row-header">
+  
+  <h3>500mb Height Difference (GFS − ECMWF)</h3>
+  
+  <p class="row-caption">Where the models diverge aloft.</p>
+  
+  <label for="toggle-mb500_diff" class="row-hide-toggle"></label>
+</div>
+    <div class="row-cells">
+      
+        
+        
+
+
+<a class="cell-link" href="500mbdiff_2026121900_f000.png" target="_blank" rel="noopener">
+  <img class="cell-img" src="500mbdiff_2026121900_f000.png" alt="500mb Height Difference (GFS − ECMWF) +0h" loading="lazy">
+</a>
+
+
+
+      
+        
+        
+
+
+<a class="cell-link" href="500mbdiff_2026121900_f024.png" target="_blank" rel="noopener">
+  <img class="cell-img" src="500mbdiff_2026121900_f024.png" alt="500mb Height Difference (GFS − ECMWF) +24h" loading="lazy">
+</a>
+
+
+
+      
+        
+        
+
+
+<a class="cell-link" href="500mbdiff_2026121900_f048.png" target="_blank" rel="noopener">
+  <img class="cell-img" src="500mbdiff_2026121900_f048.png" alt="500mb Height Difference (GFS − ECMWF) +48h" loading="lazy">
+</a>
+
+
+
+      
+        
+        
+
+
+<a class="cell-link" href="500mbdiff_2026121900_f072.png" target="_blank" rel="noopener">
+  <img class="cell-img" src="500mbdiff_2026121900_f072.png" alt="500mb Height Difference (GFS − ECMWF) +72h" loading="lazy">
+</a>
+
+
+
+      
+        
+        
+
+
+<a class="cell-link" href="500mbdiff_2026121900_f096.png" target="_blank" rel="noopener">
+  <img class="cell-img" src="500mbdiff_2026121900_f096.png" alt="500mb Height Difference (GFS − ECMWF) +96h" loading="lazy">
+</a>
+
+
+
+      
+    </div>
+  </div>
+  
+
+  
+    </div>
+    
+    <div class="product-block" id="block-vorticity500">
+    
+    
+  
+  
+  <div class="gallery-row">
+    <input type="checkbox" class="row-toggle" id="toggle-vort500_gfs" checked>
+    
+<div class="row-header">
+  
+  <h3>Vorticity 500mb (GFS)</h3>
+  
+  <p class="row-caption">Where the upper-level flow is spinning — watch for cyclonic vorticity increasing ahead of a trough axis.</p>
+  
+  <label for="toggle-vort500_gfs" class="row-hide-toggle"></label>
+</div>
+    <div class="row-cells">
+      
+        
+        
+
+
+<a class="cell-link" href="vort500_2026121900_gfs_f000.png" target="_blank" rel="noopener">
+  <img class="cell-img" src="vort500_2026121900_gfs_f000.png" alt="Vorticity 500mb (GFS) +0h" loading="lazy">
+</a>
+
+
+
+      
+        
+        
+
+
+<a class="cell-link" href="vort500_2026121900_gfs_f024.png" target="_blank" rel="noopener">
+  <img class="cell-img" src="vort500_2026121900_gfs_f024.png" alt="Vorticity 500mb (GFS) +24h" loading="lazy">
+</a>
+
+
+
+      
+        
+        
+
+
+<a class="cell-link" href="vort500_2026121900_gfs_f048.png" target="_blank" rel="noopener">
+  <img class="cell-img" src="vort500_2026121900_gfs_f048.png" alt="Vorticity 500mb (GFS) +48h" loading="lazy">
+</a>
+
+
+
+      
+        
+        
+
+
+<a class="cell-link" href="vort500_2026121900_gfs_f072.png" target="_blank" rel="noopener">
+  <img class="cell-img" src="vort500_2026121900_gfs_f072.png" alt="Vorticity 500mb (GFS) +72h" loading="lazy">
+</a>
+
+
+
+      
+        
+        
+
+
+<a class="cell-link" href="vort500_2026121900_gfs_f096.png" target="_blank" rel="noopener">
+  <img class="cell-img" src="vort500_2026121900_gfs_f096.png" alt="Vorticity 500mb (GFS) +96h" loading="lazy">
+</a>
+
+
+
+      
+    </div>
+  </div>
+  
+
+  
+  
+  <div class="gallery-row ecmwf-row">
+    <input type="checkbox" class="row-toggle" id="toggle-vort500_ecmwf" checked>
+    
+<div class="row-header">
+  
+  <h3>Vorticity 500mb (ECMWF)</h3>
+  
+  <p class="row-caption">Same field, from ECMWF.</p>
+  
+  <label for="toggle-vort500_ecmwf" class="row-hide-toggle"></label>
+</div>
+    <div class="row-cells">
+      
+        
+        
+
+
+<a class="cell-link" href="vort500_2026121900_ecmwf_f000.png" target="_blank" rel="noopener">
+  <img class="cell-img" src="vort500_2026121900_ecmwf_f000.png" alt="Vorticity 500mb (ECMWF) +0h" loading="lazy">
+</a>
+
+
+
+      
+        
+        
+
+
+<a class="cell-link" href="vort500_2026121900_ecmwf_f024.png" target="_blank" rel="noopener">
+  <img class="cell-img" src="vort500_2026121900_ecmwf_f024.png" alt="Vorticity 500mb (ECMWF) +24h" loading="lazy">
+</a>
+
+
+
+      
+        
+        
+
+
+<a class="cell-link" href="vort500_2026121900_ecmwf_f048.png" target="_blank" rel="noopener">
+  <img class="cell-img" src="vort500_2026121900_ecmwf_f048.png" alt="Vorticity 500mb (ECMWF) +48h" loading="lazy">
+</a>
+
+
+
+      
+        
+        
+
+
+<a class="cell-link" href="vort500_2026121900_ecmwf_f072.png" target="_blank" rel="noopener">
+  <img class="cell-img" src="vort500_2026121900_ecmwf_f072.png" alt="Vorticity 500mb (ECMWF) +72h" loading="lazy">
+</a>
+
+
+
+      
+        
+        
+
+
+<a class="cell-link" href="vort500_2026121900_ecmwf_f096.png" target="_blank" rel="noopener">
+  <img class="cell-img" src="vort500_2026121900_ecmwf_f096.png" alt="Vorticity 500mb (ECMWF) +96h" loading="lazy">
+</a>
+
+
+
+      
+    </div>
+  </div>
+  
+
+  
+  
+  <div class="gallery-row ecmwf-row">
+    <input type="checkbox" class="row-toggle" id="toggle-vort500_diff" checked>
+    
+<div class="row-header">
+  
+  <h3>Vorticity 500mb Difference (GFS − ECMWF)</h3>
+  
+  <p class="row-caption">Vorticity amplifies noise — read broad patterns, not pixel-level differences.</p>
+  
+  <label for="toggle-vort500_diff" class="row-hide-toggle"></label>
+</div>
+    <div class="row-cells">
+      
+        
+        
+
+
+<a class="cell-link" href="vort500diff_2026121900_f000.png" target="_blank" rel="noopener">
+  <img class="cell-img" src="vort500diff_2026121900_f000.png" alt="Vorticity 500mb Difference (GFS − ECMWF) +0h" loading="lazy">
+</a>
+
+
+
+      
+        
+        
+
+
+<a class="cell-link" href="vort500diff_2026121900_f024.png" target="_blank" rel="noopener">
+  <img class="cell-img" src="vort500diff_2026121900_f024.png" alt="Vorticity 500mb Difference (GFS − ECMWF) +24h" loading="lazy">
+</a>
+
+
+
+      
+        
+        
+
+
+<a class="cell-link" href="vort500diff_2026121900_f048.png" target="_blank" rel="noopener">
+  <img class="cell-img" src="vort500diff_2026121900_f048.png" alt="Vorticity 500mb Difference (GFS − ECMWF) +48h" loading="lazy">
+</a>
+
+
+
+      
+        
+        
+
+
+<a class="cell-link" href="vort500diff_2026121900_f072.png" target="_blank" rel="noopener">
+  <img class="cell-img" src="vort500diff_2026121900_f072.png" alt="Vorticity 500mb Difference (GFS − ECMWF) +72h" loading="lazy">
+</a>
+
+
+
+      
+        
+        
+
+
+<a class="cell-link" href="vort500diff_2026121900_f096.png" target="_blank" rel="noopener">
+  <img class="cell-img" src="vort500diff_2026121900_f096.png" alt="Vorticity 500mb Difference (GFS − ECMWF) +96h" loading="lazy">
+</a>
+
+
+
+      
+    </div>
+  </div>
+  
+
+  
+    </div>
+    
+    <div class="product-block" id="block-windwave">
+    
+    
+  
+  
+  <div class="gallery-row">
+    <input type="checkbox" class="row-toggle" id="toggle-windwave_opc" checked>
+    
+<div class="row-header">
+  
+  <h3><a href="https://ocean.weather.gov/Loops/index.php?category=pacific&amp;product=pacwwf00&amp;days=2&amp;loop=0" target="_blank" rel="noopener">Wind/Wave Analysis (OPC)</a></h3>
+  
+  <p class="row-caption">Wind + wave height, official only.</p>
+  
+  <label for="toggle-windwave_opc" class="row-hide-toggle"></label>
+</div>
+    <div class="row-cells">
+      
+        
+        
+
+
+<a class="cell-link" href="opc_truth/opc_wind_wave_000h_valid20261219T0000Z.gif" target="_blank" rel="noopener">
+  <img class="cell-img" src="opc_truth/opc_wind_wave_000h_valid20261219T0000Z.gif" alt="Wind/Wave Analysis (OPC) +0h" loading="lazy">
+</a>
+
+
+
+      
+        
+        
+
+
+<a class="cell-link" href="opc_truth/opc_wind_wave_024h_valid20261220T0000Z.gif" target="_blank" rel="noopener">
+  <img class="cell-img" src="opc_truth/opc_wind_wave_024h_valid20261220T0000Z.gif" alt="Wind/Wave Analysis (OPC) +24h" loading="lazy">
+</a>
+
+
+
+      
+        
+        
+
+
+<a class="cell-link" href="opc_truth/opc_wind_wave_048h_valid20261221T0000Z.gif" target="_blank" rel="noopener">
+  <img class="cell-img" src="opc_truth/opc_wind_wave_048h_valid20261221T0000Z.gif" alt="Wind/Wave Analysis (OPC) +48h" loading="lazy">
+</a>
+
+
+
+      
+        
+        
+
+
+<div class="cell-gap cell-gap-neutral"><span>no data this cycle</span></div>
+
+
+      
+        
+        
+
+
+<div class="cell-gap cell-gap-neutral"><span>no data this cycle</span></div>
+
+
+      
+    </div>
+  </div>
+  
+
+  
+  
+  <div class="gallery-row">
+    <input type="checkbox" class="row-toggle" id="toggle-windwave_gfs" checked>
+    
+<div class="row-header">
+  
+  <h3>10m Wind Speed (GFS reconstruction)</h3>
+  
+  <p class="row-caption">Reconstructed wind speed + barbs from raw GFS fields, with the same MSLP isobars/H-L centers overlaid.</p>
+  
+  <label for="toggle-windwave_gfs" class="row-hide-toggle"></label>
+</div>
+    <div class="row-cells">
+      
+        
+        
+
+
+<a class="cell-link" href="wind10m_2026121900_gfs_f000.png" target="_blank" rel="noopener">
+  <img class="cell-img" src="wind10m_2026121900_gfs_f000.png" alt="10m Wind Speed (GFS reconstruction) +0h" loading="lazy">
+</a>
+
+
+
+      
+        
+        
+
+
+<a class="cell-link" href="wind10m_2026121900_gfs_f024.png" target="_blank" rel="noopener">
+  <img class="cell-img" src="wind10m_2026121900_gfs_f024.png" alt="10m Wind Speed (GFS reconstruction) +24h" loading="lazy">
+</a>
+
+
+
+      
+        
+        
+
+
+<a class="cell-link" href="wind10m_2026121900_gfs_f048.png" target="_blank" rel="noopener">
+  <img class="cell-img" src="wind10m_2026121900_gfs_f048.png" alt="10m Wind Speed (GFS reconstruction) +48h" loading="lazy">
+</a>
+
+
+
+      
+        
+        
+
+
+<a class="cell-link" href="wind10m_2026121900_gfs_f072.png" target="_blank" rel="noopener">
+  <img class="cell-img" src="wind10m_2026121900_gfs_f072.png" alt="10m Wind Speed (GFS reconstruction) +72h" loading="lazy">
+</a>
+
+
+
+      
+        
+        
+
+
+<a class="cell-link" href="wind10m_2026121900_gfs_f096.png" target="_blank" rel="noopener">
+  <img class="cell-img" src="wind10m_2026121900_gfs_f096.png" alt="10m Wind Speed (GFS reconstruction) +96h" loading="lazy">
+</a>
+
+
+
+      
+    </div>
+  </div>
+  
+
+  
+  
+  <div class="gallery-row ecmwf-row">
+    <input type="checkbox" class="row-toggle" id="toggle-windwave_ecmwf" checked>
+    
+<div class="row-header">
+  
+  <h3>10m Wind Speed (ECMWF reconstruction)</h3>
+  
+  <p class="row-caption">Same method, ECMWF fields.</p>
+  
+  <label for="toggle-windwave_ecmwf" class="row-hide-toggle"></label>
+</div>
+    <div class="row-cells">
+      
+        
+        
+
+
+<a class="cell-link" href="wind10m_2026121900_ecmwf_f000.png" target="_blank" rel="noopener">
+  <img class="cell-img" src="wind10m_2026121900_ecmwf_f000.png" alt="10m Wind Speed (ECMWF reconstruction) +0h" loading="lazy">
+</a>
+
+
+
+      
+        
+        
+
+
+<a class="cell-link" href="wind10m_2026121900_ecmwf_f024.png" target="_blank" rel="noopener">
+  <img class="cell-img" src="wind10m_2026121900_ecmwf_f024.png" alt="10m Wind Speed (ECMWF reconstruction) +24h" loading="lazy">
+</a>
+
+
+
+      
+        
+        
+
+
+<a class="cell-link" href="wind10m_2026121900_ecmwf_f048.png" target="_blank" rel="noopener">
+  <img class="cell-img" src="wind10m_2026121900_ecmwf_f048.png" alt="10m Wind Speed (ECMWF reconstruction) +48h" loading="lazy">
+</a>
+
+
+
+      
+        
+        
+
+
+<a class="cell-link" href="wind10m_2026121900_ecmwf_f072.png" target="_blank" rel="noopener">
+  <img class="cell-img" src="wind10m_2026121900_ecmwf_f072.png" alt="10m Wind Speed (ECMWF reconstruction) +72h" loading="lazy">
+</a>
+
+
+
+      
+        
+        
+
+
+<a class="cell-link" href="wind10m_2026121900_ecmwf_f096.png" target="_blank" rel="noopener">
+  <img class="cell-img" src="wind10m_2026121900_ecmwf_f096.png" alt="10m Wind Speed (ECMWF reconstruction) +96h" loading="lazy">
+</a>
+
+
+
+      
+    </div>
+  </div>
+  
+
+  
+  
+  <div class="gallery-row ecmwf-row">
+    <input type="checkbox" class="row-toggle" id="toggle-windwave_diff" checked>
+    
+<div class="row-header">
+  
+  <h3>10m Wind Speed Difference (GFS − ECMWF)</h3>
+  
+  <p class="row-caption">Model spread — wider = lower confidence.</p>
+  
+  <label for="toggle-windwave_diff" class="row-hide-toggle"></label>
+</div>
+    <div class="row-cells">
+      
+        
+        
+
+
+<a class="cell-link" href="wind10mdiff_2026121900_f000.png" target="_blank" rel="noopener">
+  <img class="cell-img" src="wind10mdiff_2026121900_f000.png" alt="10m Wind Speed Difference (GFS − ECMWF) +0h" loading="lazy">
+</a>
+
+
+
+      
+        
+        
+
+
+<a class="cell-link" href="wind10mdiff_2026121900_f024.png" target="_blank" rel="noopener">
+  <img class="cell-img" src="wind10mdiff_2026121900_f024.png" alt="10m Wind Speed Difference (GFS − ECMWF) +24h" loading="lazy">
+</a>
+
+
+
+      
+        
+        
+
+
+<a class="cell-link" href="wind10mdiff_2026121900_f048.png" target="_blank" rel="noopener">
+  <img class="cell-img" src="wind10mdiff_2026121900_f048.png" alt="10m Wind Speed Difference (GFS − ECMWF) +48h" loading="lazy">
+</a>
+
+
+
+      
+        
+        
+
+
+<a class="cell-link" href="wind10mdiff_2026121900_f072.png" target="_blank" rel="noopener">
+  <img class="cell-img" src="wind10mdiff_2026121900_f072.png" alt="10m Wind Speed Difference (GFS − ECMWF) +72h" loading="lazy">
+</a>
+
+
+
+      
+        
+        
+
+
+<a class="cell-link" href="wind10mdiff_2026121900_f096.png" target="_blank" rel="noopener">
+  <img class="cell-img" src="wind10mdiff_2026121900_f096.png" alt="10m Wind Speed Difference (GFS − ECMWF) +96h" loading="lazy">
+</a>
+
+
+
+      
+    </div>
+  </div>
+  
+
+  
+    </div>
+    
+    <div class="product-block" id="block-sst">
+    
+    
+  
+  
+  <div class="gallery-row">
+    <input type="checkbox" class="row-toggle" id="toggle-sst_gfs" checked>
+    
+<div class="row-header">
+  
+  <h3>Sea Surface Temperature (GFS)</h3>
+  
+  <p class="row-caption">Watch the coastal and current-boundary gradients — real ocean features.</p>
+  
+  <label for="toggle-sst_gfs" class="row-hide-toggle"></label>
+</div>
+    <div class="row-cells">
+      
+        
+        
+
+
+<a class="cell-link" href="sst_2026121900_gfs_f000.png" target="_blank" rel="noopener">
+  <img class="cell-img" src="sst_2026121900_gfs_f000.png" alt="Sea Surface Temperature (GFS) +0h" loading="lazy">
+</a>
+
+
+
+      
+        
+        
+
+
+<a class="cell-link" href="sst_2026121900_gfs_f024.png" target="_blank" rel="noopener">
+  <img class="cell-img" src="sst_2026121900_gfs_f024.png" alt="Sea Surface Temperature (GFS) +24h" loading="lazy">
+</a>
+
+
+
+      
+        
+        
+
+
+<a class="cell-link" href="sst_2026121900_gfs_f048.png" target="_blank" rel="noopener">
+  <img class="cell-img" src="sst_2026121900_gfs_f048.png" alt="Sea Surface Temperature (GFS) +48h" loading="lazy">
+</a>
+
+
+
+      
+        
+        
+
+
+<a class="cell-link" href="sst_2026121900_gfs_f072.png" target="_blank" rel="noopener">
+  <img class="cell-img" src="sst_2026121900_gfs_f072.png" alt="Sea Surface Temperature (GFS) +72h" loading="lazy">
+</a>
+
+
+
+      
+        
+        
+
+
+<a class="cell-link" href="sst_2026121900_gfs_f096.png" target="_blank" rel="noopener">
+  <img class="cell-img" src="sst_2026121900_gfs_f096.png" alt="Sea Surface Temperature (GFS) +96h" loading="lazy">
+</a>
+
+
+
+      
+    </div>
+  </div>
+  
+
+  
+  
+  <div class="gallery-row ecmwf-row">
+    <input type="checkbox" class="row-toggle" id="toggle-sst_ecmwf" checked>
+    
+<div class="row-header">
+  
+  <h3>Sea Surface Temperature (ECMWF)</h3>
+  
+  <p class="row-caption">Same field, from ECMWF.</p>
+  
+  <label for="toggle-sst_ecmwf" class="row-hide-toggle"></label>
+</div>
+    <div class="row-cells">
+      
+        
+        
+
+
+<a class="cell-link" href="sst_2026121900_ecmwf_f000.png" target="_blank" rel="noopener">
+  <img class="cell-img" src="sst_2026121900_ecmwf_f000.png" alt="Sea Surface Temperature (ECMWF) +0h" loading="lazy">
+</a>
+
+
+
+      
+        
+        
+
+
+<a class="cell-link" href="sst_2026121900_ecmwf_f024.png" target="_blank" rel="noopener">
+  <img class="cell-img" src="sst_2026121900_ecmwf_f024.png" alt="Sea Surface Temperature (ECMWF) +24h" loading="lazy">
+</a>
+
+
+
+      
+        
+        
+
+
+<a class="cell-link" href="sst_2026121900_ecmwf_f048.png" target="_blank" rel="noopener">
+  <img class="cell-img" src="sst_2026121900_ecmwf_f048.png" alt="Sea Surface Temperature (ECMWF) +48h" loading="lazy">
+</a>
+
+
+
+      
+        
+        
+
+
+<a class="cell-link" href="sst_2026121900_ecmwf_f072.png" target="_blank" rel="noopener">
+  <img class="cell-img" src="sst_2026121900_ecmwf_f072.png" alt="Sea Surface Temperature (ECMWF) +72h" loading="lazy">
+</a>
+
+
+
+      
+        
+        
+
+
+<a class="cell-link" href="sst_2026121900_ecmwf_f096.png" target="_blank" rel="noopener">
+  <img class="cell-img" src="sst_2026121900_ecmwf_f096.png" alt="Sea Surface Temperature (ECMWF) +96h" loading="lazy">
+</a>
+
+
+
+      
+    </div>
+  </div>
+  
+
+  
+  
+  <div class="gallery-row ecmwf-row">
+    <input type="checkbox" class="row-toggle" id="toggle-sst_diff" checked>
+    
+<div class="row-header">
+  
+  <h3>Sea Surface Temperature Difference (GFS − ECMWF)</h3>
+  
+  <p class="row-caption">GFS&#39;s NSST vs. ECMWF&#39;s OSTIA — independently-produced SST analyses, so this diff is genuinely informative.</p>
+  
+  <label for="toggle-sst_diff" class="row-hide-toggle"></label>
+</div>
+    <div class="row-cells">
+      
+        
+        
+
+
+<a class="cell-link" href="sstdiff_2026121900_f000.png" target="_blank" rel="noopener">
+  <img class="cell-img" src="sstdiff_2026121900_f000.png" alt="Sea Surface Temperature Difference (GFS − ECMWF) +0h" loading="lazy">
+</a>
+
+
+
+      
+        
+        
+
+
+<a class="cell-link" href="sstdiff_2026121900_f024.png" target="_blank" rel="noopener">
+  <img class="cell-img" src="sstdiff_2026121900_f024.png" alt="Sea Surface Temperature Difference (GFS − ECMWF) +24h" loading="lazy">
+</a>
+
+
+
+      
+        
+        
+
+
+<a class="cell-link" href="sstdiff_2026121900_f048.png" target="_blank" rel="noopener">
+  <img class="cell-img" src="sstdiff_2026121900_f048.png" alt="Sea Surface Temperature Difference (GFS − ECMWF) +48h" loading="lazy">
+</a>
+
+
+
+      
+        
+        
+
+
+<a class="cell-link" href="sstdiff_2026121900_f072.png" target="_blank" rel="noopener">
+  <img class="cell-img" src="sstdiff_2026121900_f072.png" alt="Sea Surface Temperature Difference (GFS − ECMWF) +72h" loading="lazy">
+</a>
+
+
+
+      
+        
+        
+
+
+<a class="cell-link" href="sstdiff_2026121900_f096.png" target="_blank" rel="noopener">
+  <img class="cell-img" src="sstdiff_2026121900_f096.png" alt="Sea Surface Temperature Difference (GFS − ECMWF) +96h" loading="lazy">
+</a>
+
+
+
+      
+    </div>
+  </div>
+  
+
+</div>
+
+<div class="diagnostics-tier">
+  <h2 class="tier-title">Diagnostics</h2>
+  <p class="diagnostics-intro">These are the building blocks behind the fronts drawn on the Surface Analysis above &mdash; each one is a step in how a front actually gets identified.</p>
+  <div class="column-header"><div>+0h</div><div>+24h</div><div>+48h</div><div>+72h</div><div>+96h</div></div>
+  
+  
+    
+      
+      <div class="product-block" id="block-thickness">
+      
+      
+    
+    <div class="gallery-row">
+      <input type="checkbox" class="row-toggle" id="toggle-thickness_gfs" checked>
+      
+<div class="row-header">
+  
+  <h3>1000–850mb Thickness (GFS)</h3>
+  
+  <p class="row-caption">Low-level warm/cold air over open ocean — NWS&#39;s own recommended layer.</p>
+  
+  <label for="toggle-thickness_gfs" class="row-hide-toggle"></label>
+</div>
+      <div class="row-cells">
+        
+          
+          
+
+
+<a class="cell-link" href="thickness_2026121900_gfs_f000.png" target="_blank" rel="noopener">
+  <img class="cell-img" src="thickness_2026121900_gfs_f000.png" alt="1000–850mb Thickness (GFS) +0h" loading="lazy">
+</a>
+
+
+
+        
+          
+          
+
+
+<a class="cell-link" href="thickness_2026121900_gfs_f024.png" target="_blank" rel="noopener">
+  <img class="cell-img" src="thickness_2026121900_gfs_f024.png" alt="1000–850mb Thickness (GFS) +24h" loading="lazy">
+</a>
+
+
+
+        
+          
+          
+
+
+<a class="cell-link" href="thickness_2026121900_gfs_f048.png" target="_blank" rel="noopener">
+  <img class="cell-img" src="thickness_2026121900_gfs_f048.png" alt="1000–850mb Thickness (GFS) +48h" loading="lazy">
+</a>
+
+
+
+        
+          
+          
+
+
+<a class="cell-link" href="thickness_2026121900_gfs_f072.png" target="_blank" rel="noopener">
+  <img class="cell-img" src="thickness_2026121900_gfs_f072.png" alt="1000–850mb Thickness (GFS) +72h" loading="lazy">
+</a>
+
+
+
+        
+          
+          
+
+
+<a class="cell-link" href="thickness_2026121900_gfs_f096.png" target="_blank" rel="noopener">
+  <img class="cell-img" src="thickness_2026121900_gfs_f096.png" alt="1000–850mb Thickness (GFS) +96h" loading="lazy">
+</a>
+
+
+
+        
+      </div>
+    </div>
+  
+    
+    <div class="gallery-row ecmwf-row">
+      <input type="checkbox" class="row-toggle" id="toggle-thickness_ecmwf" checked>
+      
+<div class="row-header">
+  
+  <h3>1000–850mb Thickness (ECMWF)</h3>
+  
+  <p class="row-caption">Same field, from ECMWF.</p>
+  
+  <label for="toggle-thickness_ecmwf" class="row-hide-toggle"></label>
+</div>
+      <div class="row-cells">
+        
+          
+          
+
+
+<a class="cell-link" href="thickness_2026121900_ecmwf_f000.png" target="_blank" rel="noopener">
+  <img class="cell-img" src="thickness_2026121900_ecmwf_f000.png" alt="1000–850mb Thickness (ECMWF) +0h" loading="lazy">
+</a>
+
+
+
+        
+          
+          
+
+
+<a class="cell-link" href="thickness_2026121900_ecmwf_f024.png" target="_blank" rel="noopener">
+  <img class="cell-img" src="thickness_2026121900_ecmwf_f024.png" alt="1000–850mb Thickness (ECMWF) +24h" loading="lazy">
+</a>
+
+
+
+        
+          
+          
+
+
+<a class="cell-link" href="thickness_2026121900_ecmwf_f048.png" target="_blank" rel="noopener">
+  <img class="cell-img" src="thickness_2026121900_ecmwf_f048.png" alt="1000–850mb Thickness (ECMWF) +48h" loading="lazy">
+</a>
+
+
+
+        
+          
+          
+
+
+<a class="cell-link" href="thickness_2026121900_ecmwf_f072.png" target="_blank" rel="noopener">
+  <img class="cell-img" src="thickness_2026121900_ecmwf_f072.png" alt="1000–850mb Thickness (ECMWF) +72h" loading="lazy">
+</a>
+
+
+
+        
+          
+          
+
+
+<a class="cell-link" href="thickness_2026121900_ecmwf_f096.png" target="_blank" rel="noopener">
+  <img class="cell-img" src="thickness_2026121900_ecmwf_f096.png" alt="1000–850mb Thickness (ECMWF) +96h" loading="lazy">
+</a>
+
+
+
+        
+      </div>
+    </div>
+  
+    
+      </div>
+      <div class="product-block" id="block-thetae">
+      
+      
+    
+    <div class="gallery-row">
+      <input type="checkbox" class="row-toggle" id="toggle-thetae_gfs" checked>
+      
+<div class="row-header">
+  
+  <h3>θe 850mb (GFS)</h3>
+  
+  <p class="row-caption">Sharper air-mass field — used to find fronts.</p>
+  
+  <label for="toggle-thetae_gfs" class="row-hide-toggle"></label>
+</div>
+      <div class="row-cells">
+        
+          
+          
+
+
+<a class="cell-link" href="thetae_2026121900_gfs_f000.png" target="_blank" rel="noopener">
+  <img class="cell-img" src="thetae_2026121900_gfs_f000.png" alt="θe 850mb (GFS) +0h" loading="lazy">
+</a>
+
+
+
+        
+          
+          
+
+
+<a class="cell-link" href="thetae_2026121900_gfs_f024.png" target="_blank" rel="noopener">
+  <img class="cell-img" src="thetae_2026121900_gfs_f024.png" alt="θe 850mb (GFS) +24h" loading="lazy">
+</a>
+
+
+
+        
+          
+          
+
+
+<a class="cell-link" href="thetae_2026121900_gfs_f048.png" target="_blank" rel="noopener">
+  <img class="cell-img" src="thetae_2026121900_gfs_f048.png" alt="θe 850mb (GFS) +48h" loading="lazy">
+</a>
+
+
+
+        
+          
+          
+
+
+<a class="cell-link" href="thetae_2026121900_gfs_f072.png" target="_blank" rel="noopener">
+  <img class="cell-img" src="thetae_2026121900_gfs_f072.png" alt="θe 850mb (GFS) +72h" loading="lazy">
+</a>
+
+
+
+        
+          
+          
+
+
+<a class="cell-link" href="thetae_2026121900_gfs_f096.png" target="_blank" rel="noopener">
+  <img class="cell-img" src="thetae_2026121900_gfs_f096.png" alt="θe 850mb (GFS) +96h" loading="lazy">
+</a>
+
+
+
+        
+      </div>
+    </div>
+  
+    
+    <div class="gallery-row ecmwf-row">
+      <input type="checkbox" class="row-toggle" id="toggle-thetae_ecmwf" checked>
+      
+<div class="row-header">
+  
+  <h3>θe 850mb (ECMWF)</h3>
+  
+  <p class="row-caption">Same field, from ECMWF.</p>
+  
+  <label for="toggle-thetae_ecmwf" class="row-hide-toggle"></label>
+</div>
+      <div class="row-cells">
+        
+          
+          
+
+
+<a class="cell-link" href="thetae_2026121900_ecmwf_f000.png" target="_blank" rel="noopener">
+  <img class="cell-img" src="thetae_2026121900_ecmwf_f000.png" alt="θe 850mb (ECMWF) +0h" loading="lazy">
+</a>
+
+
+
+        
+          
+          
+
+
+<a class="cell-link" href="thetae_2026121900_ecmwf_f024.png" target="_blank" rel="noopener">
+  <img class="cell-img" src="thetae_2026121900_ecmwf_f024.png" alt="θe 850mb (ECMWF) +24h" loading="lazy">
+</a>
+
+
+
+        
+          
+          
+
+
+<a class="cell-link" href="thetae_2026121900_ecmwf_f048.png" target="_blank" rel="noopener">
+  <img class="cell-img" src="thetae_2026121900_ecmwf_f048.png" alt="θe 850mb (ECMWF) +48h" loading="lazy">
+</a>
+
+
+
+        
+          
+          
+
+
+<a class="cell-link" href="thetae_2026121900_ecmwf_f072.png" target="_blank" rel="noopener">
+  <img class="cell-img" src="thetae_2026121900_ecmwf_f072.png" alt="θe 850mb (ECMWF) +72h" loading="lazy">
+</a>
+
+
+
+        
+          
+          
+
+
+<a class="cell-link" href="thetae_2026121900_ecmwf_f096.png" target="_blank" rel="noopener">
+  <img class="cell-img" src="thetae_2026121900_ecmwf_f096.png" alt="θe 850mb (ECMWF) +96h" loading="lazy">
+</a>
+
+
+
+        
+      </div>
+    </div>
+  
+    
+      </div>
+      <div class="product-block" id="block-gradmag">
+      
+      
+    
+    <div class="gallery-row">
+      <input type="checkbox" class="row-toggle" id="toggle-gradmag_gfs" checked>
+      
+<div class="row-header">
+  
+  <h3>Gradient Magnitude 850mb — TFP threshold (GFS)</h3>
+  
+  <p class="row-caption">Where θe changes fastest — the front-detection calc.</p>
+  
+  <label for="toggle-gradmag_gfs" class="row-hide-toggle"></label>
+</div>
+      <div class="row-cells">
+        
+          
+          
+
+
+<a class="cell-link" href="gradmag_2026121900_gfs_f000.png" target="_blank" rel="noopener">
+  <img class="cell-img" src="gradmag_2026121900_gfs_f000.png" alt="Gradient Magnitude 850mb — TFP threshold (GFS) +0h" loading="lazy">
+</a>
+
+
+
+        
+          
+          
+
+
+<a class="cell-link" href="gradmag_2026121900_gfs_f024.png" target="_blank" rel="noopener">
+  <img class="cell-img" src="gradmag_2026121900_gfs_f024.png" alt="Gradient Magnitude 850mb — TFP threshold (GFS) +24h" loading="lazy">
+</a>
+
+
+
+        
+          
+          
+
+
+<a class="cell-link" href="gradmag_2026121900_gfs_f048.png" target="_blank" rel="noopener">
+  <img class="cell-img" src="gradmag_2026121900_gfs_f048.png" alt="Gradient Magnitude 850mb — TFP threshold (GFS) +48h" loading="lazy">
+</a>
+
+
+
+        
+          
+          
+
+
+<a class="cell-link" href="gradmag_2026121900_gfs_f072.png" target="_blank" rel="noopener">
+  <img class="cell-img" src="gradmag_2026121900_gfs_f072.png" alt="Gradient Magnitude 850mb — TFP threshold (GFS) +72h" loading="lazy">
+</a>
+
+
+
+        
+          
+          
+
+
+<a class="cell-link" href="gradmag_2026121900_gfs_f096.png" target="_blank" rel="noopener">
+  <img class="cell-img" src="gradmag_2026121900_gfs_f096.png" alt="Gradient Magnitude 850mb — TFP threshold (GFS) +96h" loading="lazy">
+</a>
+
+
+
+        
+      </div>
+    </div>
+  
+    
+    <div class="gallery-row ecmwf-row">
+      <input type="checkbox" class="row-toggle" id="toggle-gradmag_ecmwf" checked>
+      
+<div class="row-header">
+  
+  <h3>Gradient Magnitude 850mb — TFP threshold (ECMWF)</h3>
+  
+  <p class="row-caption">Same calculation, from ECMWF.</p>
+  
+  <label for="toggle-gradmag_ecmwf" class="row-hide-toggle"></label>
+</div>
+      <div class="row-cells">
+        
+          
+          
+
+
+<a class="cell-link" href="gradmag_2026121900_ecmwf_f000.png" target="_blank" rel="noopener">
+  <img class="cell-img" src="gradmag_2026121900_ecmwf_f000.png" alt="Gradient Magnitude 850mb — TFP threshold (ECMWF) +0h" loading="lazy">
+</a>
+
+
+
+        
+          
+          
+
+
+<a class="cell-link" href="gradmag_2026121900_ecmwf_f024.png" target="_blank" rel="noopener">
+  <img class="cell-img" src="gradmag_2026121900_ecmwf_f024.png" alt="Gradient Magnitude 850mb — TFP threshold (ECMWF) +24h" loading="lazy">
+</a>
+
+
+
+        
+          
+          
+
+
+<a class="cell-link" href="gradmag_2026121900_ecmwf_f048.png" target="_blank" rel="noopener">
+  <img class="cell-img" src="gradmag_2026121900_ecmwf_f048.png" alt="Gradient Magnitude 850mb — TFP threshold (ECMWF) +48h" loading="lazy">
+</a>
+
+
+
+        
+          
+          
+
+
+<a class="cell-link" href="gradmag_2026121900_ecmwf_f072.png" target="_blank" rel="noopener">
+  <img class="cell-img" src="gradmag_2026121900_ecmwf_f072.png" alt="Gradient Magnitude 850mb — TFP threshold (ECMWF) +72h" loading="lazy">
+</a>
+
+
+
+        
+          
+          
+
+
+<a class="cell-link" href="gradmag_2026121900_ecmwf_f096.png" target="_blank" rel="noopener">
+  <img class="cell-img" src="gradmag_2026121900_ecmwf_f096.png" alt="Gradient Magnitude 850mb — TFP threshold (ECMWF) +96h" loading="lazy">
+</a>
+
+
+
+        
+      </div>
+    </div>
+  
+    
+      </div>
+      <div class="product-block" id="block-vorticity850">
+      
+      
+    
+    <div class="gallery-row">
+      <input type="checkbox" class="row-toggle" id="toggle-vort850_gfs" checked>
+      
+<div class="row-header">
+  
+  <h3>Vorticity 850mb (GFS)</h3>
+  
+  <p class="row-caption">Cyclonic/anticyclonic spin — will eventually feed the front-detection gate&#39;s dynamical criterion (on hold), shown here as its own diagnostic meanwhile.</p>
+  
+  <label for="toggle-vort850_gfs" class="row-hide-toggle"></label>
+</div>
+      <div class="row-cells">
+        
+          
+          
+
+
+<a class="cell-link" href="vort850_2026121900_gfs_f000.png" target="_blank" rel="noopener">
+  <img class="cell-img" src="vort850_2026121900_gfs_f000.png" alt="Vorticity 850mb (GFS) +0h" loading="lazy">
+</a>
+
+
+
+        
+          
+          
+
+
+<a class="cell-link" href="vort850_2026121900_gfs_f024.png" target="_blank" rel="noopener">
+  <img class="cell-img" src="vort850_2026121900_gfs_f024.png" alt="Vorticity 850mb (GFS) +24h" loading="lazy">
+</a>
+
+
+
+        
+          
+          
+
+
+<a class="cell-link" href="vort850_2026121900_gfs_f048.png" target="_blank" rel="noopener">
+  <img class="cell-img" src="vort850_2026121900_gfs_f048.png" alt="Vorticity 850mb (GFS) +48h" loading="lazy">
+</a>
+
+
+
+        
+          
+          
+
+
+<a class="cell-link" href="vort850_2026121900_gfs_f072.png" target="_blank" rel="noopener">
+  <img class="cell-img" src="vort850_2026121900_gfs_f072.png" alt="Vorticity 850mb (GFS) +72h" loading="lazy">
+</a>
+
+
+
+        
+          
+          
+
+
+<a class="cell-link" href="vort850_2026121900_gfs_f096.png" target="_blank" rel="noopener">
+  <img class="cell-img" src="vort850_2026121900_gfs_f096.png" alt="Vorticity 850mb (GFS) +96h" loading="lazy">
+</a>
+
+
+
+        
+      </div>
+    </div>
+  
+    
+    <div class="gallery-row ecmwf-row">
+      <input type="checkbox" class="row-toggle" id="toggle-vort850_ecmwf" checked>
+      
+<div class="row-header">
+  
+  <h3>Vorticity 850mb (ECMWF)</h3>
+  
+  <p class="row-caption">Same field, from ECMWF.</p>
+  
+  <label for="toggle-vort850_ecmwf" class="row-hide-toggle"></label>
+</div>
+      <div class="row-cells">
+        
+          
+          
+
+
+<a class="cell-link" href="vort850_2026121900_ecmwf_f000.png" target="_blank" rel="noopener">
+  <img class="cell-img" src="vort850_2026121900_ecmwf_f000.png" alt="Vorticity 850mb (ECMWF) +0h" loading="lazy">
+</a>
+
+
+
+        
+          
+          
+
+
+<a class="cell-link" href="vort850_2026121900_ecmwf_f024.png" target="_blank" rel="noopener">
+  <img class="cell-img" src="vort850_2026121900_ecmwf_f024.png" alt="Vorticity 850mb (ECMWF) +24h" loading="lazy">
+</a>
+
+
+
+        
+          
+          
+
+
+<a class="cell-link" href="vort850_2026121900_ecmwf_f048.png" target="_blank" rel="noopener">
+  <img class="cell-img" src="vort850_2026121900_ecmwf_f048.png" alt="Vorticity 850mb (ECMWF) +48h" loading="lazy">
+</a>
+
+
+
+        
+          
+          
+
+
+<a class="cell-link" href="vort850_2026121900_ecmwf_f072.png" target="_blank" rel="noopener">
+  <img class="cell-img" src="vort850_2026121900_ecmwf_f072.png" alt="Vorticity 850mb (ECMWF) +72h" loading="lazy">
+</a>
+
+
+
+        
+          
+          
+
+
+<a class="cell-link" href="vort850_2026121900_ecmwf_f096.png" target="_blank" rel="noopener">
+  <img class="cell-img" src="vort850_2026121900_ecmwf_f096.png" alt="Vorticity 850mb (ECMWF) +96h" loading="lazy">
+</a>
+
+
+
+        
+      </div>
+    </div>
+  
+    
+    <div class="gallery-row ecmwf-row">
+      <input type="checkbox" class="row-toggle" id="toggle-vort850_diff" checked>
+      
+<div class="row-header">
+  
+  <h3>Vorticity 850mb Difference (GFS − ECMWF)</h3>
+  
+  <p class="row-caption">Vorticity amplifies noise — read broad patterns, not pixel-level differences.</p>
+  
+  <label for="toggle-vort850_diff" class="row-hide-toggle"></label>
+</div>
+      <div class="row-cells">
+        
+          
+          
+
+
+<a class="cell-link" href="vort850diff_2026121900_f000.png" target="_blank" rel="noopener">
+  <img class="cell-img" src="vort850diff_2026121900_f000.png" alt="Vorticity 850mb Difference (GFS − ECMWF) +0h" loading="lazy">
+</a>
+
+
+
+        
+          
+          
+
+
+<a class="cell-link" href="vort850diff_2026121900_f024.png" target="_blank" rel="noopener">
+  <img class="cell-img" src="vort850diff_2026121900_f024.png" alt="Vorticity 850mb Difference (GFS − ECMWF) +24h" loading="lazy">
+</a>
+
+
+
+        
+          
+          
+
+
+<a class="cell-link" href="vort850diff_2026121900_f048.png" target="_blank" rel="noopener">
+  <img class="cell-img" src="vort850diff_2026121900_f048.png" alt="Vorticity 850mb Difference (GFS − ECMWF) +48h" loading="lazy">
+</a>
+
+
+
+        
+          
+          
+
+
+<a class="cell-link" href="vort850diff_2026121900_f072.png" target="_blank" rel="noopener">
+  <img class="cell-img" src="vort850diff_2026121900_f072.png" alt="Vorticity 850mb Difference (GFS − ECMWF) +72h" loading="lazy">
+</a>
+
+
+
+        
+          
+          
+
+
+<a class="cell-link" href="vort850diff_2026121900_f096.png" target="_blank" rel="noopener">
+  <img class="cell-img" src="vort850diff_2026121900_f096.png" alt="Vorticity 850mb Difference (GFS − ECMWF) +96h" loading="lazy">
+</a>
+
+
+
+        
+      </div>
+    </div>
+  
+    
+      </div>
+      <div class="product-block" id="block-frontogenesis">
+      
+      
+    
+    <div class="gallery-row">
+      <input type="checkbox" class="row-toggle" id="toggle-frontogenesis_gfs" checked>
+      
+<div class="row-header">
+  
+  <h3>Frontogenesis 850mb (GFS)</h3>
+  
+  <p class="row-caption">Fronts strengthening or weakening.</p>
+  
+  <label for="toggle-frontogenesis_gfs" class="row-hide-toggle"></label>
+</div>
+      <div class="row-cells">
+        
+          
+          
+
+
+<a class="cell-link" href="frontogenesis_2026121900_gfs_f000.png" target="_blank" rel="noopener">
+  <img class="cell-img" src="frontogenesis_2026121900_gfs_f000.png" alt="Frontogenesis 850mb (GFS) +0h" loading="lazy">
+</a>
+
+
+
+        
+          
+          
+
+
+<a class="cell-link" href="frontogenesis_2026121900_gfs_f024.png" target="_blank" rel="noopener">
+  <img class="cell-img" src="frontogenesis_2026121900_gfs_f024.png" alt="Frontogenesis 850mb (GFS) +24h" loading="lazy">
+</a>
+
+
+
+        
+          
+          
+
+
+<a class="cell-link" href="frontogenesis_2026121900_gfs_f048.png" target="_blank" rel="noopener">
+  <img class="cell-img" src="frontogenesis_2026121900_gfs_f048.png" alt="Frontogenesis 850mb (GFS) +48h" loading="lazy">
+</a>
+
+
+
+        
+          
+          
+
+
+<a class="cell-link" href="frontogenesis_2026121900_gfs_f072.png" target="_blank" rel="noopener">
+  <img class="cell-img" src="frontogenesis_2026121900_gfs_f072.png" alt="Frontogenesis 850mb (GFS) +72h" loading="lazy">
+</a>
+
+
+
+        
+          
+          
+
+
+<a class="cell-link" href="frontogenesis_2026121900_gfs_f096.png" target="_blank" rel="noopener">
+  <img class="cell-img" src="frontogenesis_2026121900_gfs_f096.png" alt="Frontogenesis 850mb (GFS) +96h" loading="lazy">
+</a>
+
+
+
+        
+      </div>
+    </div>
+  
+    
+    <div class="gallery-row ecmwf-row">
+      <input type="checkbox" class="row-toggle" id="toggle-frontogenesis_ecmwf" checked>
+      
+<div class="row-header">
+  
+  <h3>Frontogenesis 850mb (ECMWF)</h3>
+  
+  <p class="row-caption">Same calculation, from ECMWF.</p>
+  
+  <label for="toggle-frontogenesis_ecmwf" class="row-hide-toggle"></label>
+</div>
+      <div class="row-cells">
+        
+          
+          
+
+
+<a class="cell-link" href="frontogenesis_2026121900_ecmwf_f000.png" target="_blank" rel="noopener">
+  <img class="cell-img" src="frontogenesis_2026121900_ecmwf_f000.png" alt="Frontogenesis 850mb (ECMWF) +0h" loading="lazy">
+</a>
+
+
+
+        
+          
+          
+
+
+<a class="cell-link" href="frontogenesis_2026121900_ecmwf_f024.png" target="_blank" rel="noopener">
+  <img class="cell-img" src="frontogenesis_2026121900_ecmwf_f024.png" alt="Frontogenesis 850mb (ECMWF) +24h" loading="lazy">
+</a>
+
+
+
+        
+          
+          
+
+
+<a class="cell-link" href="frontogenesis_2026121900_ecmwf_f048.png" target="_blank" rel="noopener">
+  <img class="cell-img" src="frontogenesis_2026121900_ecmwf_f048.png" alt="Frontogenesis 850mb (ECMWF) +48h" loading="lazy">
+</a>
+
+
+
+        
+          
+          
+
+
+<a class="cell-link" href="frontogenesis_2026121900_ecmwf_f072.png" target="_blank" rel="noopener">
+  <img class="cell-img" src="frontogenesis_2026121900_ecmwf_f072.png" alt="Frontogenesis 850mb (ECMWF) +72h" loading="lazy">
+</a>
+
+
+
+        
+          
+          
+
+
+<a class="cell-link" href="frontogenesis_2026121900_ecmwf_f096.png" target="_blank" rel="noopener">
+  <img class="cell-img" src="frontogenesis_2026121900_ecmwf_f096.png" alt="Frontogenesis 850mb (ECMWF) +96h" loading="lazy">
+</a>
+
+
+
+        
+      </div>
+    </div>
+  
+  </div>
+</div>
+
+<div class="discussion">
+  <div class="discussion-box">
+    
+    <h3><a href="https://tgftp.nws.noaa.gov/data/raw/fz/fzpn02.kwbc.hsf.epi.txt" target="_blank" rel="noopener">OPC High Seas Forecast (verbatim)</a></h3>
+    
+    <p class="box-caption">The real bulletin text, archived at harvest time, unedited.</p>
+    
+    <pre class="hsf-text">FZPN02 KWBC 191725
+HSFEPI
+
+HIGH SEAS FORECAST FOR METAREA XII
+NWS OCEAN PREDICTION CENTER WASHINGTON DC
+1745 UTC SAT DEC 19 2026
+
+CCODE/2:31:12:01:00/AOW+POR/NWS/CCODE
+SUPERSEDED BY NEXT ISSUANCE IN 6 HOURS
+
+SEAS GIVEN AS SIGNIFICANT WAVE HEIGHT...WHICH IS THE AVERAGE
+HEIGHT OF THE HIGHEST 1/3 OF THE WAVES. INDIVIDUAL WAVES MAY BE
+MORE THAN TWICE THE SIGNIFICANT WAVE HEIGHT.
+
+ONLY YOU KNOW THE WEATHER AT YOUR POSITION. REPORT IT TO THE
+NATIONAL WEATHER SERVICE. EMAIL US AT
+VOSOPS@NOAA.GOV(LOWERCASE).
+
+SECURITE
+
+PACIFIC S OF 67N AND N OF 30N E OF A LINE FROM THE BERING STRAIT
+TO 53N172E TO 50N180W TO 30N180W
+
+ALL FORECASTS VALID OVER ICE FREE FORECAST WATERS
+
+SYNOPSIS VALID 1200 UTC DEC 19.
+24 HOUR FORECAST VALID 1200 UTC DEC 20.
+48 HOUR FORECAST VALID 1200 UTC DEC 21.
+
+.WARNINGS.
+
+...HURRICANE FORCE WIND WARNING... 
+.LOW 38N143W 1015 MB MOVING NE 30 KT AND INTENSIFYING. WITHIN 300
+NM NE...120 NM SE...360 NM SW AND 120 NM NW QUADRANTS WINDS 25 TO
+35 KT. SEAS 3 TO 4.5 M.
+.18 HOUR FORECAST LOW 40N136W 1000 MB. WITHIN 90 NM W AND NW OF A
+LINE FROM 38N138W TO 41N135W WINDS 35 TO 50 KT. SEAS 4 TO 6 M.  
+.24 HOUR FORECAST COMPLEX LOW WITH MAIN LOW 40N135W 998 MB.
+WITHIN 90 NM W AND NW OF A LINE FROM 38N136W TO 41N134W WINDS 50
+TO 65 KT. SEAS 5.5 TO 7.5. ELSEWHERE WITHIN 420 NM NE...240 NM
+S...360 NM SW AND 240 NM NW QUADRANTS WINDS 35 TO 50 KT. SEAS 4
+TO 6 M. ALSO WITHIN 540 NM NE...360 NM SE...780 NM SW AND 360 NM
+NW QUADRANTS WINDS 25 TO 35 KT. SEAS 3 TO 5.5 M.
+.48 HOUR FORECAST LOW MOVED WELL INLAND. NE AND E OF A LINE FROM
+33N127W TO 53N139W AREA NW WINDS 25 TO 40 KT. SEAS 3 TO 6 M. 
+
+...STORM WARNING... 
+.LOW 57N143W 980 MB MOVING SE 05 KT. BETWEEN 300 NM AND 540 NM SE
+AND WITHIN 360 NM SW AND NW QUADRANTS...INCLUDING THE SHELIKOF
+STRAIT WINDS 35 TO 50 KT. SEAS 4.5 TO 8.5 M...HIGHEST SW
+QUADRANT. ELSEWHERE WITHIN 660 NM SE...600 NM SW AND 540 NM W
+QUADRANTS WINDS 25 TO 35 KT. SEAS 4 TO 7 M. ALSO WITHIN 240 NM N
+SEMICIRCLE WINDS TO 25 KT. SEAS 3 TO 5 M IN MIXED SWELL. 
+.24 HOUR FORECAST LOW 56N139W 994 MB. WITHIN 900 NM S...600 NM SW
+AND 480 NM NW QUADRANTS WINDS 25 TO 40 KT. SEAS 3 TO 6 M. 
+.48 HOUR FORECAST LOW DIMINISHED INLAND AND CONDITIONS DESCRIBED
+ABOVE WITH FIRST WARNING. 
+
+...STORM WARNING... 
+.FROM 38N TO 53N W OF 175W AREA OF SE TO S WINDS 35 TO 50 KT.
+SEAS 4 TO 7.5 M. ELSEWHERE IN THE BERING SW AND W OF A LINE FROM
+54N176W TO 57N180W TO 58N176E AREA OF SE TO S WINDS 25 TO 40 KT.
+SEAS 3.5 TO 7 M.  
+.24 HOUR FORECAST ASSOCIATED WITH LOW W OF AREA 55N167E 969 MB. N
+AND NE OF A LINE FROM 58N165W TO 61N179W WINDS 35 TO 50 KT. SEAS
+4 TO 6.5 M. ELSEWHERE IN THE BERING SEA FROM 52N TO 58N E OF 180W
+WINDS 25 TO 35 KT. SEAS 3 TO 6 M. 
+.48 HOUR FORECAST CONDITIONS ABSORBED WITH LOW 53N170W AND
+CONDITIONS DESCRIBED IN STORM WARNING BELOW. 
+
+...STORM WARNING...
+.24 HOUR FORECAST WITHIN 240 NM E AND SE OF A LINE FROM 54N165W
+TO 40N174W AREA OF S TO SW WINDS 25 TO 35 KT. SEAS 3 TO 5 M.
+.36 HOUR FORECAST NEW LOW 51N175W 972 MB. FROM 40N TO 48N W OF
+170W WINDS 35 TO 50 KT. SEAS 5 TO 9.5 M. 
+.48 HOUR LOW 53N170W 960 MB. FROM 44N TO 52N W OF 165W AND
+BETWEEN 180 NM AND 360 NM NE QUADRANT WINDS 40 TO 55 KT. SEAS 5
+TO 11 M...HIGHEST NEAR 51N171W. ELSEWHERE WITHIN 600 NM N...780
+NM E...1080 NM SE...840 NM S AND SW QUADRANTS WINDS 25 TO 40 KT.
+SEAS 4 TO 8 M.
+
+...GALE WARNING... 
+.LOW 44N153W 1016 MB MOVING SE 20 KT. WITHIN 240 NM NW SEMICIRCLE
+WINDS 25 TO 40 KT. SEAS 3 TO 5.5 M. 
+.24 LOW DISSIPATED AND ASSOCIATED CONDITIONS DIMINISHED.
+
+...GALE WARNING...
+.48 HOUR FORECAST N OF 60N W OF ALASKA WINDS 25 TO 40 KT. SEAS 
+3 TO 6 M.
+
+...HEAVY FREEZING SPRAY WARNING... 
+.MODERATE TO HEAVY FREEZING SPRAY N OF 60N W OF ALASKA.
+ELSEWHERE LIGHT TO MODERATE FREEZING SPRAY N OF 57N W OF 152W. 
+.24 HOUR FORECAST MODERATE TO HEAVY FREEZING SPRAY N OF 62N W OF
+ALASKA. ELSEWHERE LIGHT TO MODERATE FREEZING SPRAY N OF 56N
+BETWEEN 147W AND 165W...AND N OF A LINE FROM 59N165W TO 62N178W.
+.48 HOUR FORECAST LITTLE CHANGE.
+
+.SYNOPSIS AND FORECAST.
+
+.NE AND E OF A LINE FROM 30N121W TO 38N129W AREA OF N TO NE WINDS
+TO 25 KT. SEAS 3 TO 6 M IN MIXED SWELL. 
+.24 HOUR FORECAST CONDITIONS DESCRIBED ABOVE IN WARNINGS SECTION 
+WITH LOW 40N135W.
+
+.DENSE FOG. VSBY OCCASIONALLY LESS THAN 1 NM WITHIN 90 NM E OF A
+LINE FROM 49N126W TO 59N138W...FROM 52N TO 59N BETWEEN 139W AND
+151W...WITHIN 60 NM NW OF A LINE FROM 41N143W TO 38N148W...WITHIN
+240 NM NW OF A LINE FROM 40N156W TO 46N158W...WITHIN 90 NM N AND
+NE OF A LINE FROM 58N174W TO 59N180W AND W AND NW OF A LINE FROM
+49N178W TO 56N174E. 
+.24 HOUR FORECAST DENSE FOG WITHIN 120 NM NW OF A LINE FROM
+40N132W TO 43N125W...FROM 50N TO 57N BETWEEN 136W AND
+146W...WITHIN 60 NM W OF A LINE FROM 58N145W TO 61N146W...WITHIN
+300 NM N AND NE OF A LINE FROM 49N163W TO 57N170W...NE OF A LINE
+FROM 57N170W TO 60N178E TO ALASKA AND FROM 56N TO 58N W OF 176W.
+.48 HOUR FORECAST DENSE FOG WITHIN 120 NM NE OF A LINE FROM
+47N131W TO 53N136W TO 58N149W...WITHIN 300 NM NE AND E OF A LINE
+FROM 49N161W TO 54N165W...WITHIN 180 NM NW OF A LINE FROM 51N166W
+TO 49N174W AND IN THE BERING SEA NE AND E OF A LINE FROM 52N175W
+TO 62N177W TO ALASKA AND N OF 53N W OF 180W.
+
+.FORECASTER FUTTERMAN. OCEAN PREDICTION CENTER.
+
+NWS NATIONAL HURRICANE CENTER MIAMI FL
+
+E PACIFIC FROM THE EQUATOR TO 30N E OF 140W AND 03.4S TO THE
+EQUATOR E OF 120W
+
+SYNOPSIS VALID 1200 UTC SAT DEC 19.
+24 HOUR FORECAST VALID 1200 UTC SUN DEC 20.
+48 HOUR FORECAST VALID 1200 UTC MON DEC 21.
+
+.WARNINGS.
+
+...GALE WARNING...
+.GULF OF TEHUANTEPEC N OF 14.5N N TO NE WINDS 30 TO 35 KT. SEAS 
+TO 3.5 M. ELSEWHERE WITHIN 16N95W TO 13N97W TO 13N95W TO 14N94W 
+TO 16N95W N TO NE WINDS 20 TO 30 KT. SEAS 2.5 TO 3.5 M. REMAINDER
+OF AREA WITHIN 16N94W TO 15N96W TO 13N97W TO 13N95W TO 12N96W TO
+13N94W TO 16N94W WINDS 20 KT OR LESS. SEAS 2.5 TO 3.0 M IN N 
+SWELL.
+.21 HOUR FORECAST GULF OF TEHUANTEPEC WITHIN 16N95W TO 14N96W TO
+13N97W TO 14N95W TO 15N94W TO 16N95W N TO NE WINDS 20 TO 30 KT. 
+SEAS TO 4.0 M. ELSEWHERE WITHIN 14N94W TO 16N94W TO 14N98W TO 
+13N100W TO 11N99W TO 11N95W TO 14N94W WINDS 20 KT OR LESS. SEAS 
+2.5 TO 3.5 M IN N TO NE SWELL.
+.24 HOUR FORECAST LITTLE CHANGE EXCEPT SEAS TO 3.5 M.
+.48 HOUR FORECAST CONDITIONS IMPROVE. WINDS 20 KT OR LESS. SEAS 
+LESS THAN 2.5 M.
+
+.SYNOPSIS AND FORECAST.
+
+.WITHIN 11N86W TO 11N89W TO 10N90W TO 09N90W TO 10N88W TO
+11N86W...INCLUDING THE GULF OF PAPAGAYO...NE TO E WINDS 20 TO 30
+KT. SEAS TO 3.0 M IN NE TO E SWELL. ELSEWHERE WITHIN 10N87W TO 
+10N90W TO 11N88W TO 10N93W TO 09N93W TO 08N90W TO 10N87W WINDS 
+20 KT OR LESS. SEAS 2.5 TO 3.0 M IN NE TO E SWELL. REMAINDER OF
+AREA WITHIN 08N90W TO 10N94W TO 12N103W TO 10N106W TO 04N101W TO
+05N93W TO 08N90W WINDS 20 KT OR LESS. SEAS 2.5 TO 3.0 M IN MIXED 
+N AND NE SWELL.
+.24 HOUR FORECAST WITHIN 11N86W TO 11N88W TO 10N91W TO 09N89W TO
+11N86W...INCLUDING THE GULF OF PAPAGAYO... NE TO E WINDS 20 TO 
+30 KT. SEAS TO 3.0 M IN NE TO E SWELL. ELSEWHERE WITHIN 10N86W TO
+11N88W TO 12N89W TO 10N92W TO 09N91W TO 09N89W TO 10N86W WINDS 
+20 KT OR LESS. SEAS 2.5 TO 3.0 M IN NE TO E SWELL.
+.48 HOUR FORECAST WITHIN 11N86W TO 11N88W TO 11N89W TO 10N89W TO
+10N88W TO 11N86W...INCLUDING THE GULF OF PAPAGAYO...NE TO E 
+WINDS 20 TO 25 KT. SEAS TO 2.5 M.
+
+.WITHIN 07N79W TO 08N79W TO 07N81W TO 06N81W TO 05N80W TO 05N79W
+TO 07N79W...INCLUDING THE GULF OF PANAMA AND NEAR THE AZUERO
+PENINSULA...N TO NE WINDS 20 TO 25 KT. SEAS TO 2.5 M IN N TO NE 
+SWELL. 
+.24 HOUR FORECAST WITHIN 06N79W TO 08N80W TO 06N81W TO 05N82W TO
+04N80W TO 05N79W TO 06N79W...INCLUDING THE GULF OF PANAMA AND 
+NEAR THE AZUERO PENINSULA...N TO NE WINDS 20 TO 25 KT. SEAS TO 
+3.0 M IN MERGING N AND SW SWELL. 
+.48 HOUR FORECAST WITHIN 07N79W TO 08N80W TO 06N80W TO 06N81W TO
+05N80W TO 06N79W TO 07N79W...INCLUDING THE GULF OF PANAMA...N TO
+NE WINDS 20 TO 25 KT. SEAS TO 2.5 M IN N TO NE SWELL.
+
+.WITHIN 15N119W TO 15N125W TO 13N126W TO 11N130W TO 10N128W TO
+11N125W TO 15N119W NE WINDS 20 TO 25 KT. SEAS 4.0 TO 4.5 M IN NW
+SWELL. ELSEWHERE WITHIN 18N108W TO 30N116W TO 30N140W TO 00N140W
+TO 11N129W TO 00N125W TO 18N108W...INCLUDING WITHIN 60 NM OF 
+SHORE...WINDS 20 KT OR LESS. SEAS 2.5 TO 5.0 M IN NW SWELL.
+.24 HOUR FORECAST WITHIN 30N116W TO 30N140W TO 00N140W TO 
+03.4S120W TO 08N93W TO 30N116W...INCLUDING WITHIN 60 NM OF 
+SHORE...WINDS 20 KT OR LESS. SEAS 2.5 TO 4.0 M IN NW SWELL.
+.48 HOUR FORECAST WITHIN 30N116W TO 24N140W TO 00N140W TO 
+03.4S102W TO 08N93W TO 30N116W...INCLUDING WITHIN 60 NM OF 
+SHORE...WINDS 20 KT OR LESS. SEAS 2.5 TO 3.5 M IN NW SWELL.
+
+.27 HOUR FORECAST WITHIN 30N137.5W TO 30N140W TO 29N140W TO
+29.5N139.5W TO 30N137.5W N TO NE WINDS 20 TO 25 KT. SEAS 3.0 TO 
+3.5 M IN NW SWELL.
+.48 HOUR FORECAST WITHIN 28N125W TO 30N122W TO 27N131W TO 
+28N137W TO 24N140W TO 25N135W TO 28N125W N TO NE WINDS 20 TO 25 
+KT. SEAS 3.5 TO 4.0 M IN NW TO N SWELL. ELSEWHERE WITHIN 30N123W 
+TO 30N140W TO 26N140W TO 27N127W TO 30N123W WINDS 20 KT OR LESS. 
+SEAS 3.5 TO 5.0 M IN NW TO N SWELL.
+
+.REMAINDER OF AREA WINDS 20 KT OR LESS. SEAS LESS THAN 2.5 M.
+
+CONVECTION VALID AT 1530 UTC SAT DEC 19...
+
+.INTERTROPICAL CONVERGENCE ZONE/MONSOON TROUGH...
+MONSOON TROUGH EXTENDS FROM 10N75W TO 10.5N80W TO 03N96W. ITCZ 
+FROM 03N96W TO 05N125W...THEN RESUMES FROM 05.5N132W TO BEYOND 
+02N140W. SCATTERED MODERATE CONVECTION S OF 04N E OF 90W. 
+SCATTERED MODERATE ISOLATED STRONG CONVECTION FROM 02.5S TO 05N 
+BETWEEN 100W AND 120W. SCATTERED MODERATE TO STRONG CONVECTION
+WITHIN 120 NM EITHER SIDE OF LINE FROM 17.5N110W TO 03.5N140W.
+
+.FORECASTER STRIPLING. NATIONAL HURRICANE CENTER.
+
+NATIONAL WEATHER SERVICE HONOLULU HI
+
+NORTH PACIFIC EQUATOR TO 30N BETWEEN 140W AND 180W
+
+SYNOPSIS VALID 1200 UTC DEC 19 2026.
+24 HOUR FORECAST VALID 1200 UTC DEC 20 2026.
+48 HOUR FORECAST VALID 1200 UTC DEC 21 2026.
+
+.WARNINGS.
+
+.NONE.
+
+.SYNOPSIS AND FORECAST.
+
+.FRONT 30N157W 27N165W 26N177W NEARLY STATIONARY. WINDS 20 TO 30
+KT N OF FRONT. ISOLATED MODERATE TSTMS WITHIN 90 NM OF FRONT
+BETWEEN 172W AND 168W.
+.24 HOUR FORECAST FRONT 30N142W 27N149W 27N159W 28N170W. WINDS 20
+TO 25 KT N OF FRONT E OF 168W.
+.48 HOUR FORECAST FRONT 28N147W 26N143W 25N140W. WINDS 20 TO 25
+KT N OF 25N E OF 150W.
+
+.TROUGH 24N173W 19N171W 14N169W MOVING NNE SLOWLY.
+.24 HOUR FORECAST TROUGH 30N174W 24N168W 19N166W.
+.48 HOUR FORECAST TROUGH 30N165W 24N164W 18N160W.
+
+.TROUGH 02N180W 02N169W 03N160W 01N152W NEARLY STATIONARY.
+ISOLATED MODERATE TSTMS S OF 05N BETWEEN 159W AND 156W.
+.24 HOUR FORECAST TROUGH 02N180W 02N155W.
+.48 HOUR FORECAST TROUGH 02N180W 02N163W.
+
+.24 HOUR FORECAST NEW TROUGH 05N146W 01N145W.
+.48 HOUR FORECAST TROUGH 05N151W 01N149W.
+
+.24 HOUR FORECAST ENE WINDS 20 TO 25 KT FROM 24N TO 16N BETWEEN
+163W AND 148W.
+.48 HOW FOURECAST WINDS EASED TO 20 KT OR LESS.
+
+.WINDS 20 KT OR LESS OVER REMAINDER OF FORECAST AREA.
+
+.SEAS 4 TO 5.5 M NW OF LINE 30N162W 25N173W 21N180W. SEAS 4 TO 5
+M E OF LINE 30N142W 22N154W 12N152W 05N152W 06N140W. SEAS 2.5 TO 4
+M ELSEWHERE OVER REMAINDER OF FORECAST AREA.
+.24 HOUR FORECAST SEAS 2.5 TO 4 M OVER ENTIRE FORECAST AREA.
+.48 HOUR FORECAST SEAS 2.5 TO 3 M OVER ENTIRE FORECAST AREA
+EXCEPT N OF 23N BETWEEN 177W AND 166W.
+
+.SEAS 2.5 M OR LOWER OVER REMAINDER OF FORECAST AREA.
+
+.ITCZ 03N140W 02N145W 01N150W. ISOLATED MODERATE TSTMS S OF 06N E
+OF 148W.
+
+$$
+
+.FORECASTER TROTTER. HONOLULU HI.
+
+
+</pre>
+    
+  </div>
+  <div class="discussion-box">
+    <h3>Generated Discussion</h3>
+    <p class="box-caption">Automated synoptic discussion.</p>
+    <p class="generated-text">Generated discussion is not yet available for this build. This section will summarize model agreement, notable features, and forecast confidence once generate_discussion (LLM #2) is implemented.</p>
+  </div>
+</div>
+
+<div class="learn-more">
+  <p>This page focuses on the charts themselves. For the underlying concepts — surface vs. 500mb coupling, why models diverge, the thickness/540-line caveat over open ocean — see the reference guide. <a href="reference.html">Reference guide</a></p>
+</div>
+
+</main>
+
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    document.querySelectorAll(".cell-video").forEach((v) => { v.playbackRate = 2.0; });
+  });
+</script>
+</body>
+</html>
